@@ -34,7 +34,8 @@
   .card .d { color:var(--sub); font-size:12.5px; margin-top:4px; }
   .card .acts { display:flex; gap:4px; flex-shrink:0; }
   .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px; border:1px solid var(--line); margin-right:4px; }
-  .tag.A { border-color:#7aa6d6; color:#2b5d94; } .tag.B { border-color:#8cc5a6; color:#2f7d5b; } .tag.C { border-color:#d9b37a; color:#94621f; }
+  .tag.A { border-color:#7aa6d6; color:#2b5d94; } .tag.B { border-color:#8cc5a6; color:#2f7d5b; } .tag.C { border-color:#d9b37a; color:#94621f; } .tag.D { border-color:#d98aa6; color:#a3365f; }
+  .btn.on-ev { background:#a3365f; color:#fff; border-color:#a3365f; }
   .tag.warn { border-color:var(--warn); color:var(--warn); }
   .in { background:#eaf5ef; border-color:#8cc5a6; }
   .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
@@ -56,7 +57,7 @@
   .card.sel-more { border-left:5px solid #2b6cb0; background:#eef5fc; }
   .card.sel-cur { border-left:5px solid #8a4fbf; background:#f6effc; }
   .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; color:#fff; margin-right:4px; }
-  .badge.more { background:#2b6cb0; } .badge.cur { background:#8a4fbf; }
+  .badge.more { background:#2b6cb0; } .badge.cur { background:#8a4fbf; } .badge.ev { background:#a3365f; }
   .btn.on-more { background:#2b6cb0; color:#fff; border-color:#2b6cb0; }
   .btn.on-cur { background:#8a4fbf; color:#fff; border-color:#8a4fbf; }
   .basket { display:flex; gap:6px; }
@@ -186,7 +187,7 @@
 
 <script src="data.js"></script>
 <script>
-const DATA = window.PANDA_DATA || { articles: [], categories: {A:"주제 관련",B:"MICE 산업 동향",C:"주요 이슈"}, fonts:{body_font_px:18,heading_font_px:22} };
+const DATA = window.PANDA_DATA || { articles: [], categories: {A:"주제 관련",B:"MICE 산업 동향",C:"주요 이슈",D:"전시·행사 소식"}, fonts:{body_font_px:18,heading_font_px:22} };
 const KEY = "caffeinepanda.draft.v1";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -216,7 +217,7 @@ const inTrash = id => D.trash.includes(id);
 const usedNo = id => D.used[id];
 function stateOf(a){
   if (inTrash(a.id)) return "trash";
-  if (inMore(a.id) || inCur(a.id)) return "issue";
+  if (inMore(a.id) || inCur(a.id) || inEv(a.id)) return "issue";
   if (usedNo(a.id) !== undefined) return "used";
   return "new";
 }
@@ -265,7 +266,8 @@ function renderInbox(){
 function renderBasketMeta(){
   const nm = D.more.length, okm = nm>=15 && nm<=25;
   $("basketInfo").innerHTML = `<button style="background:#8a4fbf" onclick="showIssue()">⭐ 큐레이션 ${D.curation.length}꼭지</button>`
-    + `<button style="background:${okm?"#2b6cb0":"#b4541a"}" onclick="showIssue()">📋 더 살펴보기 ${nm} / 15~25</button>`;
+    + `<button style="background:${okm?"#2b6cb0":"#b4541a"}" onclick="showIssue()">📋 더 살펴보기 ${nm} / 15~25</button>`
+    + `<button style="background:#a3365f" onclick="showIssue()">🎪 행사 ${D.events.length}개</button>`;
   $("meta").textContent = DATA.updated ? `마지막 수집 ${DATA.updated.replace("T"," ").slice(0,16)}` + (DATA.monthly_topic?` · 이번 주제: ${DATA.monthly_topic}`:"") : "수집 기록 없음";
 }
 function card(a){
@@ -273,14 +275,15 @@ function card(a){
   let acts = "";
   if (st === "new" || st === "issue") acts = `
       <button class="btn small ${inMore(a.id)?"on-more":""}" title="${inMore(a.id)?"누르면 뺍니다":""}" onclick="toggleMore('${a.id}')">${inMore(a.id)?"✓ 더 살펴보기":"+ 더 살펴보기"}</button>
-      <button class="btn small ${inCur(a.id)?"on-cur":""}" title="${inCur(a.id)?"누르면 뺍니다":""}" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>`;
+      <button class="btn small ${inCur(a.id)?"on-cur":""}" title="${inCur(a.id)?"누르면 뺍니다":""}" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>` +
+      (a.category==="D" || inEv(a.id) ? `<button class="btn small ${inEv(a.id)?"on-ev":""}" title="${inEv(a.id)?"누르면 뺍니다":"놓치지 말아야 할 행사에 담기"}" onclick="toggleEv('${a.id}')">${inEv(a.id)?"✓ 행사":"+ 행사"}</button>` : "");
   if (st === "new") acts += `<button class="btn small" title="휴지함으로" onclick="trashIt('${a.id}')">🗑</button>`;
   if (st === "issue") acts += `<span class="btn small" style="visibility:hidden">🗑</span>`;
   if (st === "trash") acts = `<button class="btn small" onclick="restore('${a.id}')">↩ 복원</button>` +
       (custom ? `<button class="btn small" onclick="purge('${a.id}')">완전 삭제</button>` : "");
   if (st === "used") acts = `<button class="btn small" onclick="unuse('${a.id}')">↩ 새 기사로 되돌리기</button>`;
   const mi = D.more.findIndex(x => x.id === a.id), ci = D.curation.findIndex(x => x.id === a.id);
-  const badges = (ci >= 0 ? `<span class="badge cur">⭐ 큐레이션 ${ci+1}꼭지</span>` : "") + (mi >= 0 ? `<span class="badge more">📋 더 살펴보기 ${mi+1}번</span>` : "");
+  const badges = (ci >= 0 ? `<span class="badge cur">⭐ 큐레이션 ${ci+1}꼭지</span>` : "") + (mi >= 0 ? `<span class="badge more">📋 더 살펴보기 ${mi+1}번</span>` : "") + (inEv(a.id) ? `<span class="badge ev">🎪 놓치지 말아야 할 행사</span>` : "");
   return `<div class="card ${a.status==="candidate"?"cand":""} ${ci>=0?"sel-cur":mi>=0?"sel-more":""}">
     <div class="body">${badges?`<div style="margin-bottom:4px">${badges}</div>`:""}
       <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
@@ -300,6 +303,12 @@ function toggleMore(id){
 function toggleCur(id){
   if(inCur(id)) { D.curation = D.curation.filter(x=>x.id!==id); toast("큐레이션에서 뺐어요"); }
   else { const a=find(id); D.curation.push({id, heading:"", body:a.description||"", linkText:"자세히 보기", url:a.url, ref:a.title}); toast("⭐ 큐레이션에 담았어요"); }
+  save(); renderAll();
+}
+function inEv(id){ return D.events.some(e => e.src === id); }
+function toggleEv(id){
+  if(inEv(id)) { D.events = D.events.filter(e => e.src !== id); toast("행사 목록에서 뺐어요"); }
+  else { const a=find(id); D.events.push({src:id, start:"", end:"", name:a.title.replace(/^\s*\[[^\]]*\]\s*/,""), bold:false, venue:"", region:"", url:a.url}); toast("🎪 행사에 담았어요 · 작성 탭에서 행사명·날짜·장소를 다듬어 주세요"); }
   save(); renderAll();
 }
 function showIssue(){ $("fView").value = "issue"; renderInbox(); }
@@ -569,10 +578,10 @@ $("copyRich").onclick=()=>copy("rich"); $("copyHtml").onclick=()=>copy("html"); 
 $("exportBtn").onclick = () => { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"})); a.download=`카페인판다_${D.no||"작성본"}호.json`; a.click(); };
 $("importFile").onchange = async e => { const f=e.target.files[0]; if(!f) return; D=load(JSON.parse(await f.text())); save(); location.reload(); };
 $("resetBtn").onclick = () => {
-  const n = new Set([...D.curation, ...D.more].map(x=>x.id)).size;
+  const n = new Set([...D.curation, ...D.more, ...D.events.filter(e=>e.src).map(e=>({id:e.src}))].map(x=>x.id)).size;
   if(!confirm(`${D.no?D.no+"호를 ":""}발행 완료로 처리할까요?\n\n· 이번 호에 쓴 기사 ${n}개 → 기사함의 '지난 호에 쓴 기사'로 옮김\n· 작성본은 비우고 새 호 시작 (휴지함·직접 추가한 기사는 유지)\n\n혹시 모르니 먼저 '작성본 파일로 저장'으로 백업해 두세요.`)) return;
   const keep = { custom:D.custom, trash:D.trash, used:D.used, bodyPx:D.bodyPx, headPx:D.headPx };
-  [...D.curation, ...D.more].forEach(x => keep.used[x.id] = D.no || "?");
+  [...D.curation, ...D.more, ...D.events.filter(e=>e.src).map(e=>({id:e.src}))].forEach(x => keep.used[x.id] = D.no || "?");
   D = Object.assign(blank(), keep); save(); location.reload();
 };
 

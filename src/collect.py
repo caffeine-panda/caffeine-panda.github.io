@@ -153,6 +153,12 @@ def pick(cands, cfg, history):
     cands = [a for a in cands
              if a["url"] not in {h["url"] for h in history}
              and not any(similar(a["title"], h["title"]) for h in history)]
+    # separate 카테고리(D. 전시·행사 소식)는 주간 5편과 따로 keep 개까지 모음
+    sep = {k: c for k, c in cfg["categories"].items() if c.get("separate")}
+    events = []
+    for cat, c in sep.items():
+        events += [a for a in cands if a["category"] == cat][: c.get("keep", 15)]
+    cands = [a for a in cands if a["category"] not in sep]
     n = cfg["weekly_pick_count"]
     picks = []
     for cat, c in cfg["categories"].items():
@@ -160,7 +166,7 @@ def pick(cands, cfg, history):
     picks += [a for a in cands if a not in picks][: max(0, n - len(picks))]
     picks = picks[:n]
     rest = [a for a in cands if a not in picks][: cfg["candidates_to_keep"]]
-    return picks, rest
+    return picks + events, rest
 
 
 def week_label(now):
@@ -201,7 +207,8 @@ def main():
             a.update(id=hashlib.sha1(a["url"].encode()).hexdigest()[:12], week=week,
                      collected_at=now.isoformat(timespec="minutes"), status=status)
 
-    log(f"{week} 선정 {len(picks)}편 / 후보 {len(rest)}편 / 제외 {len(dropped)}편")
+    nev = sum(1 for a in picks if cfg["categories"][a["category"]].get("separate"))
+    log(f"{week} 선정 {len(picks) - nev}편 / 전시·행사 소식 {nev}편 / 후보 {len(rest)}편 / 제외 {len(dropped)}편")
     for a in picks:
         log(f"  [{a['category']}] {a['title']} ({a['press']}) {a['url']}")
     if args.dry_run:
