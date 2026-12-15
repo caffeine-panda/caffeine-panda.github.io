@@ -56,6 +56,14 @@ def excluded_reason(text, keywords):
     return None
 
 
+def mice_reason(text, words):
+    """MICE·행사 관련 단어가 하나도 없으면 제외 사유, 있으면 None. words 가 비면 검사하지 않음."""
+    if not words:
+        return None
+    low = text.lower()
+    return None if any(w.lower() in low for w in words) else "MICE·행사 관련 단어 없음"
+
+
 def score(text, weights):
     return sum(w for k, w in weights.items() if not k.startswith("_") and k in text)
 

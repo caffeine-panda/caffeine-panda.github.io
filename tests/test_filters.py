@@ -6,7 +6,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from filters import politician_reason, similar  # noqa: E402
+from filters import mice_reason, politician_reason, similar  # noqa: E402
 
 CFG = json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))["politician_filter"]
 
@@ -34,6 +34,21 @@ class PoliticianFilter(unittest.TestCase):
         self.assertFalse(self.blocked("슬라바코리아 김하성 대표, 현지 바이어 신뢰 얻는 법"))
         self.assertFalse(self.blocked("하이퐁은 동계 농산물 및 OCOP 제품의 시장을 확대"))
         self.assertFalse(self.blocked("해양수산 인공지능 전환 기여로 장관 표창 수상"))
+
+
+class MiceFilter(unittest.TestCase):
+    WORDS = json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))["mice_required_keywords"]["words"]
+
+    def test_keeps_mice(self):
+        for t in ["대구 식품기업 13곳, 방콕 K-푸드 박람회서 60만 달러 수출협약",
+                  "경남중기청, 말레이시아 방산 바이어 초청 수출상담회 개최",
+                  "포항국제전시컨벤션센터, 개관 앞두고 지역 MICE 산업 역량 강화"]:
+            self.assertIsNone(mice_reason(t, self.WORDS), t)
+
+    def test_drops_unrelated(self):
+        for t in ["고속도로 휴게소서 청년 식품기업 판로 확대…'푸드폴리스마켓' 2호점 개점",
+                  "함양 농식품, 캐나다 수출 판로 확대"]:
+            self.assertIsNotNone(mice_reason(t, self.WORDS), t)
 
 
 class Similarity(unittest.TestCase):

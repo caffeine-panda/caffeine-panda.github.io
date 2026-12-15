@@ -53,6 +53,15 @@
   .mini { border:1px dashed var(--line); border-radius:6px; padding:12px 16px; margin-top:10px; background:#fcfcfc; }
   .mini-t { font-size:12px; color:var(--sub); margin-bottom:6px; }
   code { background:#f0f1f2; padding:0 4px; border-radius:3px; font-size:12px; }
+  .card.sel-more { border-left:5px solid #2b6cb0; background:#eef5fc; }
+  .card.sel-cur { border-left:5px solid #8a4fbf; background:#f6effc; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; color:#fff; margin-right:4px; }
+  .badge.more { background:#2b6cb0; } .badge.cur { background:#8a4fbf; }
+  .btn.on-more { background:#2b6cb0; color:#fff; border-color:#2b6cb0; }
+  .btn.on-cur { background:#8a4fbf; color:#fff; border-color:#8a4fbf; }
+  .basket { display:flex; gap:6px; }
+  .basket button { border:0; border-radius:16px; padding:6px 12px; font-weight:700; color:#fff; }
+  .group { margin:18px 0 8px; font-weight:700; font-size:15px; }
   .empty { color:var(--sub); padding:30px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:8px; }
   @media (max-width:800px){ .grid2{grid-template-columns:1fr;} nav{margin-left:0;} header{flex-wrap:wrap;} }
 </style>
@@ -80,7 +89,7 @@
     <select id="fCat"><option value="">전체 카테고리</option></select>
     <label><input type="checkbox" id="fCand"> 후보 기사도 보기</label>
     <span style="flex:1"></span>
-    <span id="basketInfo" class="count"></span>
+    <span class="basket" id="basketInfo"></span>
   </div>
   <div class="panel">
     <h3>기사 직접 추가</h3>
@@ -231,14 +240,23 @@ const VIEW_NAME = {new:"새 기사", issue:"이번 호에 담은 기사", used:"
 function renderInbox(){
   const v = $("fView").value, m = $("fMonth").value, c = $("fCat").value, cand = $("fCand").checked;
   const base = allArticles().filter(a => (!m || (a.collected_at||"").startsWith(m)) && (!c || a.category===c) && (cand || a.status!=="candidate" || v!=="new"));
-  const cnt = {new:0, issue:0, used:0, trash:0}; base.forEach(a => cnt[stateOf(a)]++);
+  const cnt = {new:0, issue:0, used:0, trash:0}; base.forEach(a => cnt[stateOf(a)]++); cnt.new += cnt.issue;
   [...$("fView").options].forEach(o => o.textContent = `${VIEW_NAME[o.value]} (${cnt[o.value]})`);
-  const items = base.filter(a => stateOf(a) === v);
+  const items = base.filter(a => stateOf(a) === v || (v === "new" && stateOf(a) === "issue"));
+  if (v === "issue") {
+    const cur = D.curation.map(x => items.find(a => a.id === x.id)).filter(Boolean);
+    const more = D.more.map(x => items.find(a => a.id === x.id)).filter(Boolean);
+    $("list").innerHTML = (cur.length || more.length)
+      ? `<div class="group">⭐ 큐레이션 ${cur.length}꼭지</div>${cur.map(card).join("") || '<div class="hint">아직 없음</div>'}
+         <div class="group">📋 더 살펴보기 ${more.length}개 <small class="hint">(15~25개)</small></div>${more.map(card).join("") || '<div class="hint">아직 없음</div>'}`
+      : `<div class="empty">아직 담은 기사가 없어요. '새 기사'에서 + 버튼으로 담으세요.</div>`;
+    return renderBasketMeta();
+  }
   const byWeek = {};
   items.forEach(a => (byWeek[a.week || "직접 추가"] ||= []).push(a));
   const weeks = Object.keys(byWeek).sort().reverse();
   const emptyMsg = {
-    new: allArticles().length ? "새 기사를 모두 정리했어요. 담은 기사는 '이번 호에 담은 기사', 버린 기사는 '휴지함'에 있어요."
+    new: allArticles().length ? "새 기사를 모두 정리했어요. 버린 기사는 '휴지함', 지난 호에 쓴 기사는 '지난 호에 쓴 기사'에 있어요."
                               : "아직 수집된 기사가 없습니다. 터미널에서 <b>python3 src/collect.py</b> 를 실행하거나 위에서 직접 추가하세요.",
     issue: "아직 담은 기사가 없어요. '새 기사'에서 + 버튼으로 담으세요.",
     used: "아직 발행 완료한 호가 없어요. 작성 탭 맨 아래 '발행 완료 → 새 호 시작'을 누르면 쓴 기사가 여기로 옮겨집니다.",
@@ -248,21 +266,29 @@ function renderInbox(){
     <div class="week">${esc(w)} <small>${byWeek[w].length}편</small></div>
     ${byWeek[w].sort((a,b)=>(a.status==="pick"?0:1)-(b.status==="pick"?0:1)).map(card).join("")}`).join("")
     : `<div class="empty">${emptyMsg}</div>`;
-  $("basketInfo").textContent = `큐레이션 ${D.curation.length} · 더 살펴보기 ${D.more.length}`;
+  renderBasketMeta();
+}
+function renderBasketMeta(){
+  const nm = D.more.length, okm = nm>=15 && nm<=25;
+  $("basketInfo").innerHTML = `<button style="background:#8a4fbf" onclick="showIssue()">⭐ 큐레이션 ${D.curation.length}꼭지</button>`
+    + `<button style="background:${okm?"#2b6cb0":"#b4541a"}" onclick="showIssue()">📋 더 살펴보기 ${nm} / 15~25</button>`;
   $("meta").textContent = DATA.updated ? `마지막 수집 ${DATA.updated.replace("T"," ").slice(0,16)}` + (DATA.monthly_topic?` · 이번 주제: ${DATA.monthly_topic}`:"") : "수집 기록 없음";
 }
 function card(a){
   const g = /news\.google\.com/.test(a.url), st = stateOf(a), custom = String(a.id).startsWith("c");
   let acts = "";
   if (st === "new" || st === "issue") acts = `
-      <button class="btn small" onclick="toggleMore('${a.id}')">${inMore(a.id)?"✓ 더 살펴보기":"+ 더 살펴보기"}</button>
-      <button class="btn small" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>`;
+      <button class="btn small ${inMore(a.id)?"on-more":""}" title="${inMore(a.id)?"누르면 뺍니다":""}" onclick="toggleMore('${a.id}')">${inMore(a.id)?"✓ 더 살펴보기":"+ 더 살펴보기"}</button>
+      <button class="btn small ${inCur(a.id)?"on-cur":""}" title="${inCur(a.id)?"누르면 뺍니다":""}" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>`;
   if (st === "new") acts += `<button class="btn small" title="휴지함으로" onclick="trashIt('${a.id}')">🗑</button>`;
+  if (st === "issue") acts += `<span class="btn small" style="visibility:hidden">🗑</span>`;
   if (st === "trash") acts = `<button class="btn small" onclick="restore('${a.id}')">↩ 복원</button>` +
       (custom ? `<button class="btn small" onclick="purge('${a.id}')">완전 삭제</button>` : "");
   if (st === "used") acts = `<button class="btn small" onclick="unuse('${a.id}')">↩ 새 기사로 되돌리기</button>`;
-  return `<div class="card ${a.status==="candidate"?"cand":""} ${st==="issue"?"in":""}">
-    <div class="body">
+  const mi = D.more.findIndex(x => x.id === a.id), ci = D.curation.findIndex(x => x.id === a.id);
+  const badges = (ci >= 0 ? `<span class="badge cur">⭐ 큐레이션 ${ci+1}꼭지</span>` : "") + (mi >= 0 ? `<span class="badge more">📋 더 살펴보기 ${mi+1}번</span>` : "");
+  return `<div class="card ${a.status==="candidate"?"cand":""} ${ci>=0?"sel-cur":mi>=0?"sel-more":""}">
+    <div class="body">${badges?`<div style="margin-bottom:4px">${badges}</div>`:""}
       <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
       <div class="m"><span class="tag ${a.category}">${a.category}. ${esc(DATA.categories[a.category]||"")}</span>
         ${a.status==="candidate"?'<span class="tag">후보</span>':""}${st==="used"?`<span class="tag">${esc(usedNo(a.id)||"?")}호에 사용</span>`:""}${g?'<span class="tag warn">구글 링크 · 원문 주소로 교체 권장</span>':""}
@@ -274,14 +300,15 @@ function card(a){
 function find(id){ return allArticles().find(a => a.id===id); }
 function toggleMore(id){
   if(inMore(id)) { D.more = D.more.filter(x=>x.id!==id); toast("더 살펴보기에서 뺐어요"); }
-  else { const a=find(id); D.more.push({id, title:a.title, url:a.url}); toast("더 살펴보기에 담았어요 → '이번 호에 담은 기사'"); }
+  else { const a=find(id); D.more.push({id, title:a.title, url:a.url}); toast("📋 더 살펴보기에 담았어요"); }
   save(); renderAll();
 }
 function toggleCur(id){
   if(inCur(id)) { D.curation = D.curation.filter(x=>x.id!==id); toast("큐레이션에서 뺐어요"); }
-  else { const a=find(id); D.curation.push({id, heading:"", body:a.description||"", linkText:"자세히 보기", url:a.url, ref:a.title}); toast("큐레이션에 담았어요 → '이번 호에 담은 기사'"); }
+  else { const a=find(id); D.curation.push({id, heading:"", body:a.description||"", linkText:"자세히 보기", url:a.url, ref:a.title}); toast("⭐ 큐레이션에 담았어요"); }
   save(); renderAll();
 }
+function showIssue(){ $("fView").value = "issue"; renderInbox(); }
 function trashIt(id){ D.trash.push(id); save(); renderAll(); toast("휴지함으로 옮겼어요"); }
 function restore(id){ D.trash = D.trash.filter(x=>x!==id); save(); renderAll(); toast("복원했어요"); }
 function purge(id){ if(!confirm("직접 추가한 이 기사를 완전히 지울까요?")) return; D.trash = D.trash.filter(x=>x!==id); D.custom = D.custom.filter(a=>a.id!==id); save(); setupInbox(); renderAll(); }

@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from filters import excluded_reason, politician_reason, score, similar  # noqa: E402
+from filters import excluded_reason, mice_reason, politician_reason, score, similar  # noqa: E402
 
 KST = dt.timezone(dt.timedelta(hours=9))
 UA = {"User-Agent": "Mozilla/5.0 (caffeine-panda news collector)"}
@@ -130,7 +130,8 @@ def collect(cfg, env):
         if dt.datetime.fromisoformat(a["published"]) < since:
             continue
         text = f"{a['title']} {a['description']}"
-        reason = politician_reason(text, cfg["politician_filter"]) or excluded_reason(text, cfg["exclude_keywords"])
+        reason = (politician_reason(text, cfg["politician_filter"]) or excluded_reason(text, cfg["exclude_keywords"])
+                  or mice_reason(text, cfg.get("mice_required_keywords", {}).get("words", [])))
         if reason:
             dropped.append({**a, "drop_reason": reason})
             continue
