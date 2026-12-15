@@ -34,11 +34,10 @@ https://developers.naver.com → 애플리케이션 등록 → '검색' API 선�
 
 ## 매주 자동 실행
 
-`./scripts/install_weekly.sh` → 매주 월요일 09:30 수집 (2026-12-15 등록·시험 실행 성공).
-프로젝트 위치: `~/caffeine_panda`. 맥 보안 설정상 바탕화면·문서·다운로드 폴더 안에 두면 예약 실행이 실패하니 옮기지 마세요.
-폴더를 옮겼다면 설치 스크립트를 다시 실행하세요.
+GitHub Actions(`.github/workflows/weekly.yml`)가 매주 월요일 09:30에 수집 → 저장 → 작업실 배포까지 합니다. GitHub 저장소의 Actions 탭에서 `Run workflow`로 바로 돌릴 수도 있습니다.
 
-해제: `launchctl bootout gui/$(id -u)/com.caffeinepanda.collect && rm ~/Library/LaunchAgents/com.caffeinepanda.collect.plist`
+이 컴퓨터의 예약 실행(`com.caffeinepanda.collect`)은 GitHub 수집과 겹쳐 2026-12-15에 꺼 두었습니다. 다시 켜려면:
+`launchctl enable gui/$(id -u)/com.caffeinepanda.collect && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.caffeinepanda.collect.plist`
 
 ## 폴더
 
