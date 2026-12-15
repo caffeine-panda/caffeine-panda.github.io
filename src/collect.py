@@ -4,7 +4,8 @@
       python3 src/collect.py --dry-run  (저장하지 않고 결과만 출력)
 
 소스: 네이버 뉴스 검색 API(원문 링크 제공) → 키가 없으면 구글 뉴스 RSS로 대체.
-네이버 키는 config/.env 에 NAVER_CLIENT_ID=..., NAVER_CLIENT_SECRET=... 로 저장.
+네이버 키(NAVER API HUB의 Client ID / Client Secret)는 config/.env 에
+NAVER_CLIENT_ID=..., NAVER_CLIENT_SECRET=... 로 저장. GitHub 자동 수집은 저장소 Secrets 에 같은 이름으로 저장.
 """
 import argparse
 import datetime as dt
@@ -60,9 +61,10 @@ def press_from_url(url):
 
 # ---------- 소스 ----------
 def fetch_naver(query, cid, secret):
-    url = "https://openapi.naver.com/v1/search/news.json?" + urllib.parse.urlencode(
-        {"query": query, "display": 50, "sort": "date"})
-    req = urllib.request.Request(url, headers={**UA, "X-Naver-Client-Id": cid, "X-Naver-Client-Secret": secret})
+    # NAVER API HUB (네이버 클라우드 플랫폼). 옛 개발자센터(openapi.naver.com) 키는 쓸 수 없음
+    url = "https://naverapihub.apigw.ntruss.com/search/v1/news?" + urllib.parse.urlencode(
+        {"query": query, "display": 50, "sort": "date", "format": "json"})
+    req = urllib.request.Request(url, headers={**UA, "X-NCP-APIGW-API-KEY-ID": cid, "X-NCP-APIGW-API-KEY": secret})
     data = json.load(urllib.request.urlopen(req, timeout=20))
     out = []
     for it in data.get("items", []):
@@ -151,6 +153,12 @@ def pick(cands, cfg, history):
     cands = [a for a in cands
              if a["url"] not in {h["url"] for h in history}
              and not any(similar(a["title"], h["title"]) for h in history)]
+    # separate 카테고리(D. 전시·행사 소식)는 주간 5편과 따로 keep 개까지 모음
+    sep = {k: c for k, c in cfg["categories"].items() if c.get("separate")}
+    events = []
+    for cat, c in sep.items():
+        events += [a for a in cands if a["category"] == cat][: c.get("keep", 15)]
+    cands = [a for a in cands if a["category"] not in sep]
     n = cfg["weekly_pick_count"]
     picks = []
     for cat, c in cfg["categories"].items():
@@ -158,7 +166,7 @@ def pick(cands, cfg, history):
     picks += [a for a in cands if a not in picks][: max(0, n - len(picks))]
     picks = picks[:n]
     rest = [a for a in cands if a not in picks][: cfg["candidates_to_keep"]]
-    return picks, rest
+    return picks + events, rest
 
 
 def week_label(now):
@@ -199,7 +207,8 @@ def main():
             a.update(id=hashlib.sha1(a["url"].encode()).hexdigest()[:12], week=week,
                      collected_at=now.isoformat(timespec="minutes"), status=status)
 
-    log(f"{week} 선정 {len(picks)}편 / 후보 {len(rest)}편 / 제외 {len(dropped)}편")
+    nev = sum(1 for a in picks if cfg["categories"][a["category"]].get("separate"))
+    log(f"{week} 선정 {len(picks) - nev}편 / 전시·행사 소식 {nev}편 / 후보 {len(rest)}편 / 제외 {len(dropped)}편")
     for a in picks:
         log(f"  [{a['category']}] {a['title']} ({a['press']}) {a['url']}")
     if args.dry_run:
