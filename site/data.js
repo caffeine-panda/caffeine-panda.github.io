@@ -1,5 +1,5 @@
 window.PANDA_DATA = {
- "updated": "2026-12-15T13:47+09:00",
+ "updated": "2026-12-15T14:15+09:00",
  "categories": {
   "A": "주제 관련",
   "B": "MICE 산업 동향",
@@ -25,7 +25,7 @@ window.PANDA_DATA = {
    "score": 10,
    "id": "e18996756adf",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "pick"
   },
   {
@@ -41,7 +41,7 @@ window.PANDA_DATA = {
    "score": 9,
    "id": "bc32cab01955",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "pick"
   },
   {
@@ -57,7 +57,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "a2be1911c3c7",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "pick"
   },
   {
@@ -73,7 +73,7 @@ window.PANDA_DATA = {
    "score": 5,
    "id": "79d67563e5a7",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "pick"
   },
   {
@@ -89,7 +89,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "230818785432",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "pick"
   },
   {
@@ -105,7 +105,7 @@ window.PANDA_DATA = {
    "score": 8,
    "id": "f932e4ab6aba",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -121,7 +121,7 @@ window.PANDA_DATA = {
    "score": 8,
    "id": "0fd7072ab465",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -137,7 +137,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "099cbf3decd7",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -153,7 +153,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "56812a0387e9",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -169,7 +169,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "24a5dbc161ac",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -185,7 +185,7 @@ window.PANDA_DATA = {
    "score": 7,
    "id": "0040ad3c2cf7",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -201,7 +201,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "5b6ec8c3661a",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -217,7 +217,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "0a53c18e7f8d",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -233,7 +233,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "3b1a419e81bb",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -249,7 +249,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "da7747244d7a",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -265,7 +265,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "da2d095eae24",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -281,7 +281,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "f243e11eee61",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -297,7 +297,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "702627d37494",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -313,7 +313,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "78f4c37f8950",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -325,11 +325,11 @@ window.PANDA_DATA = {
    "published": "2026-12-11T16:56:06+09:00",
    "source": "google",
    "category": "A",
-   "query": "바이어",
+   "query": "수출상담",
    "score": 6,
    "id": "ce34b71a4ffd",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -345,7 +345,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "ecedefdaa126",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -357,11 +357,11 @@ window.PANDA_DATA = {
    "published": "2026-12-13T08:00:38+09:00",
    "source": "google",
    "category": "A",
-   "query": "바이어",
+   "query": "수출상담",
    "score": 6,
    "id": "6b335bcb86cf",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -377,7 +377,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "e416024e381a",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -393,7 +393,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "72151b54df6a",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   },
   {
@@ -409,7 +409,7 @@ window.PANDA_DATA = {
    "score": 6,
    "id": "776f46b5007d",
    "week": "2026-W51",
-   "collected_at": "2026-12-15T13:47+09:00",
+   "collected_at": "2026-12-15T14:15+09:00",
    "status": "candidate"
   }
  ]
