@@ -4,7 +4,8 @@
       python3 src/collect.py --dry-run  (저장하지 않고 결과만 출력)
 
 소스: 네이버 뉴스 검색 API(원문 링크 제공) → 키가 없으면 구글 뉴스 RSS로 대체.
-네이버 키는 config/.env 에 NAVER_CLIENT_ID=..., NAVER_CLIENT_SECRET=... 로 저장.
+네이버 키(NAVER API HUB의 Client ID / Client Secret)는 config/.env 에
+NAVER_CLIENT_ID=..., NAVER_CLIENT_SECRET=... 로 저장. GitHub 자동 수집은 저장소 Secrets 에 같은 이름으로 저장.
 """
 import argparse
 import datetime as dt
@@ -60,9 +61,10 @@ def press_from_url(url):
 
 # ---------- 소스 ----------
 def fetch_naver(query, cid, secret):
-    url = "https://openapi.naver.com/v1/search/news.json?" + urllib.parse.urlencode(
-        {"query": query, "display": 50, "sort": "date"})
-    req = urllib.request.Request(url, headers={**UA, "X-Naver-Client-Id": cid, "X-Naver-Client-Secret": secret})
+    # NAVER API HUB (네이버 클라우드 플랫폼). 옛 개발자센터(openapi.naver.com) 키는 쓸 수 없음
+    url = "https://naverapihub.apigw.ntruss.com/search/v1/news?" + urllib.parse.urlencode(
+        {"query": query, "display": 50, "sort": "date", "format": "json"})
+    req = urllib.request.Request(url, headers={**UA, "X-NCP-APIGW-API-KEY-ID": cid, "X-NCP-APIGW-API-KEY": secret})
     data = json.load(urllib.request.urlopen(req, timeout=20))
     out = []
     for it in data.get("items", []):
