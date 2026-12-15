@@ -1,0 +1,4 @@
+config/.env
+logs/*.log
+.DS_Store
+__pycache__/
