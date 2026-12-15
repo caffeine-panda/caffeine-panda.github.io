@@ -187,7 +187,8 @@
 
 <script src="data.js"></script>
 <script>
-const DATA = window.PANDA_DATA || { articles: [], categories: {A:"주제 관련",B:"MICE 산업 동향",C:"주요 이슈",D:"전시·행사 소식"}, fonts:{body_font_px:18,heading_font_px:22} };
+const DATA = window.PANDA_DATA || { articles: [], fonts:{body_font_px:18,heading_font_px:22} };
+DATA.categories = Object.assign({A:"주제 관련",B:"MICE 산업 동향",C:"주요 이슈",D:"전시·행사 소식"}, DATA.categories||{});
 const KEY = "caffeinepanda.draft.v1";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -241,9 +242,11 @@ function renderInbox(){
   if (v === "issue") {
     const cur = D.curation.map(x => items.find(a => a.id === x.id)).filter(Boolean);
     const more = D.more.map(x => items.find(a => a.id === x.id)).filter(Boolean);
-    $("list").innerHTML = (cur.length || more.length)
+    const evs = D.events.filter(e => e.src).map(e => items.find(a => a.id === e.src)).filter(Boolean);
+    $("list").innerHTML = (cur.length || more.length || evs.length)
       ? `<div class="group">⭐ 큐레이션 ${cur.length}꼭지</div>${cur.map(card).join("") || '<div class="hint">아직 없음</div>'}
-         <div class="group">📋 더 살펴보기 ${more.length}개 <small class="hint">(15~25개)</small></div>${more.map(card).join("") || '<div class="hint">아직 없음</div>'}`
+         <div class="group">📋 더 살펴보기 ${more.length}개 <small class="hint">(15~25개)</small></div>${more.map(card).join("") || '<div class="hint">아직 없음</div>'}
+         <div class="group">🎪 놓치지 말아야 할 행사 ${evs.length}개</div>${evs.map(card).join("") || '<div class="hint">아직 없음</div>'}`
       : `<div class="empty">아직 담은 기사가 없어요. '새 기사'에서 + 버튼으로 담으세요.</div>`;
     return renderBasketMeta();
   }
@@ -265,9 +268,9 @@ function renderInbox(){
 }
 function renderBasketMeta(){
   const nm = D.more.length, okm = nm>=15 && nm<=25;
-  $("basketInfo").innerHTML = `<button style="background:#8a4fbf" onclick="showIssue()">⭐ 큐레이션 ${D.curation.length}꼭지</button>`
-    + `<button style="background:${okm?"#2b6cb0":"#b4541a"}" onclick="showIssue()">📋 더 살펴보기 ${nm} / 15~25</button>`
-    + `<button style="background:#a3365f" onclick="showIssue()">🎪 행사 ${D.events.length}개</button>`;
+  $("basketInfo").innerHTML = `<button style="background:#8a4fbf" onclick="showIssue()">큐레이션 ${D.curation.length}꼭지</button>`
+    + `<button style="background:${okm?"#2b6cb0":"#b4541a"}" onclick="showIssue()">더 살펴보기 ${nm} / 15~25</button>`
+    + `<button style="background:#a3365f" onclick="showIssue()">행사 ${D.events.length}개</button>`;
   $("meta").textContent = DATA.updated ? `마지막 수집 ${DATA.updated.replace("T"," ").slice(0,16)}` + (DATA.monthly_topic?` · 이번 주제: ${DATA.monthly_topic}`:"") : "수집 기록 없음";
 }
 function card(a){

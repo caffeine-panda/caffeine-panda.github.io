@@ -3,7 +3,8 @@ window.PANDA_DATA = {
  "categories": {
   "A": "주제 관련",
   "B": "MICE 산업 동향",
-  "C": "주요 이슈"
+  "C": "주요 이슈",
+  "D": "전시·행사 소식"
  },
  "monthly_topic": "바이어·수출상담 성과",
  "fonts": {
