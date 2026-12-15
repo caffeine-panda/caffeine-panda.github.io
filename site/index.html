@@ -49,6 +49,10 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .preview { background:#fff; border:1px solid var(--line); border-radius:8px; padding:24px; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:6px; display:none; z-index:10; }
+  .tools { display:flex; gap:4px; flex-wrap:wrap; margin:6px 0; }
+  .mini { border:1px dashed var(--line); border-radius:6px; padding:12px 16px; margin-top:10px; background:#fcfcfc; }
+  .mini-t { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  code { background:#f0f1f2; padding:0 4px; border-radius:3px; font-size:12px; }
   .empty { color:var(--sub); padding:30px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:8px; }
   @media (max-width:800px){ .grid2{grid-template-columns:1fr;} nav{margin-left:0;} header{flex-wrap:wrap;} }
 </style>
@@ -68,6 +72,10 @@
 <!-- 1. 기사함 -->
 <section class="tab on" id="inbox">
   <div class="bar">
+    <select id="fView">
+      <option value="new">새 기사</option><option value="issue">이번 호에 담은 기사</option>
+      <option value="used">지난 호에 쓴 기사</option><option value="trash">🗑 휴지함</option>
+    </select>
     <select id="fMonth"></select>
     <select id="fCat"><option value="">전체 카테고리</option></select>
     <label><input type="checkbox" id="fCand"> 후보 기사도 보기</label>
@@ -111,15 +119,34 @@
 
   <div class="panel">
     <h3>놓치지 말아야 할 행사 <span class="count" id="evCount"></span></h3>
-    <p class="hint">대중적인 행사(주류·차·푸드 등) 위주로, 지역이 골고루 섞이게. <span id="regionDist"></span></p>
+    <p class="hint">대중적인 행사(주류·차·푸드 등) 위주로, 지역이 골고루 섞이게. 뉴스레터에는 시작일 순서로 자동 정렬됩니다. <span id="regionDist"></span></p>
+    <details style="margin-bottom:10px"><summary class="btn small" style="display:inline-block">여러 개 한 번에 붙여넣기</summary>
+      <p class="hint">한 줄에 행사 하나. 지난 호에서 복사한 줄도 그대로 됩니다. 링크는 줄 끝에 붙이면 돼요. 이름을 <code>**이름**</code>으로 감싸면 굵게 강조돼요.<br>
+      예) <code>KPCA SHOW 2025(25.09.03-09.05)@송도 컨벤시아 https://...</code><br>
+      예) <code>프리즈서울 | 2025-09-03 | 2025-09-06 | 코엑스 | https://...</code></p>
+      <textarea id="evBulk" placeholder="여기에 붙여넣기"></textarea>
+      <button class="btn primary" id="evBulkBtn">목록에 추가</button>
+    </details>
     <div id="evList"></div>
-    <button class="btn" id="evAdd">+ 행사 추가</button>
+    <button class="btn" id="evAdd">+ 행사 하나 추가</button>
+    <div class="mini"><div class="mini-t">이렇게 나가요</div><div id="evMini"></div></div>
   </div>
 
   <div class="panel">
     <h3>판다가 다녀온 행사 (선택)</h3>
-    <div class="row"><input id="visitTitle" class="grow" placeholder="행사명"><input id="visitInfo" class="grow" placeholder="기간 · 장소 · 주최"></div>
-    <textarea id="visitBody" placeholder="후기 (빈 줄로 문단 구분)"></textarea>
+    <div class="row"><input id="visitTitle" class="grow" placeholder="행사명 (예: 2025 고양 데스티네이션 위크(GDW))"></div>
+    <p class="hint">행사 정보: 비워 둔 항목은 뉴스레터에서 빠집니다. 항목 이름도 바꿀 수 있어요.</p>
+    <div id="visitRows"></div>
+    <button class="btn small" id="visitRowAdd">+ 항목 추가</button>
+    <p class="hint" style="margin-top:12px">후기: 글자를 드래그해 선택한 뒤 아래 버튼을 누르세요. 줄바꿈은 그대로, <b>빈 줄</b>은 문단 나눔이에요.</p>
+    <div class="tools">
+      <button class="btn small" data-act="bold"><b>굵게</b></button>
+      <button class="btn small" data-act="link">🔗 링크</button>
+      <button class="btn small" data-act="arrow">➡️ 소제목</button>
+      <button class="btn small" data-act="photo">📷 사진 자리</button>
+    </div>
+    <textarea id="visitBody" style="min-height:260px" placeholder="판하~!('판다 하이'라는 뜻!)&#10;&#10;이번에 판다들은 어디를 갔다왔을까요~!&#10;&#10;➡️ 그럼 OOO란 무엇일까요?&#10;설명...&#10;&#10;[사진: 행사장 전경]"></textarea>
+    <div class="mini"><div class="mini-t">이렇게 나가요</div><div id="visitMini"></div></div>
   </div>
 
   <div class="panel">
@@ -129,7 +156,7 @@
   <div class="bar">
     <button class="btn" id="exportBtn">작성본 파일로 저장</button>
     <label class="btn">작성본 불러오기 <input type="file" id="importFile" accept=".json" hidden></label>
-    <button class="btn" id="resetBtn">새 호 시작(작성본 비우기)</button>
+    <button class="btn" id="resetBtn">발행 완료 → 새 호 시작</button>
   </div>
 </section>
 
@@ -142,7 +169,7 @@
     <button class="btn" id="copyHtml">HTML 코드 복사</button>
     <button class="btn" id="copyText">텍스트만 복사</button>
   </div>
-  <p class="hint">'서식 포함 복사' 후 네이버 카페 글쓰기 창이나 스티비 텍스트 블록에 Ctrl/⌘+V 하세요. 이미지는 스티비에 적힌 규격대로 붙여넣은 뒤 넣어 주세요.</p>
+  <p class="hint">'서식 포함 복사' 후 네이버 카페 글쓰기 창이나 스티비 텍스트 블록에 Ctrl/⌘+V 하세요. 점선 '📷 사진 자리' 칸은 붙여넣은 뒤 지우고, 그 자리에 스티비 규격대로 사진을 넣어 주세요.</p>
   <div class="preview" id="out"></div>
 </section>
 </main>
@@ -155,23 +182,37 @@ const KEY = "caffeinepanda.draft.v1";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const REGIONS = ["서울","경기·인천","강원","충청·대전·세종","전라·광주","경상·부산·대구·울산","제주","해외","온라인"];
-const VENUE_REGION = [[/코엑스|COEX|aT센터|세텍|SETEC|DDP|동대문|여의도/i,"서울"],[/킨텍스|KINTEX|송도|컨벤시아|수원컨벤션|고양|인천/i,"경기·인천"],
-  [/벡스코|BEXCO|엑스코|EXCO|세코|CECO|하이코|HICO|구미|경주|화백|부산|대구|울산|창원|안동/i,"경상·부산·대구·울산"],
-  [/김대중컨벤션|광주|전주|군산|여수|순천|전북|전남/i,"전라·광주"],[/DCC|대전|오스코|OSCO|청주|세종|천안|충북|충남/i,"충청·대전·세종"],
+const VENUE_REGION = [[/코엑스|COEX|aT센터|세텍|SETEC|DDP|동대문|여의도|올림픽공원|서울/i,"서울"],[/킨텍스|KINTEX|송도|컨벤시아|수원|고양|인천|부천|일산/i,"경기·인천"],
+  [/벡스코|BEXCO|엑스코|EXCO|세코|CECO|하이코|HICO|UECO|구미|경주|화백|부산|대구|울산|창원|안동/i,"경상·부산·대구·울산"],
+  [/김대중컨벤션|광주|전주|군산|여수|순천|무주|전북|전남/i,"전라·광주"],[/DCC|대전|오스코|OSCO|청주|세종|천안|계룡|충북|충남/i,"충청·대전·세종"],
   [/강원|춘천|원주|강릉|속초|평창/i,"강원"],[/제주|ICC JEJU/i,"제주"]];
+const VISIT_ROWS = () => [{k:"기간",v:""},{k:"장소",v:""},{k:"주최",v:""},{k:"주관",v:""}];
 
-function blank() { return { no:"", subtitle:"", intro:"", curation:[], more:[], events:[], visitTitle:"", visitInfo:"", visitBody:"", outro:"",
-  bodyPx: DATA.fonts.body_font_px || 18, headPx: DATA.fonts.heading_font_px || 22, custom: [] }; }
-let D = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}"));
-const save = () => localStorage.setItem(KEY, JSON.stringify(D));
-function toast(m){ const t=$("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",1800); }
+// 발행할 때마다 비워지는 작성본 + 계속 유지되는 기사 정리 정보(custom/trash/used)
+function blank() { return { no:"", subtitle:"", intro:"", curation:[], more:[], events:[], visitTitle:"", visitRows:VISIT_ROWS(), visitBody:"", outro:"",
+  bodyPx: DATA.fonts.body_font_px || 18, headPx: DATA.fonts.heading_font_px || 22, custom: [], trash: [], used: {} }; }
+function load(obj){
+  const d = Object.assign(blank(), obj);
+  if (d.visitInfo) { d.visitRows.push({k:"정보", v:d.visitInfo}); delete d.visitInfo; }  // 예전 작성본 호환
+  return d;
+}
+let D = load(JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => { localStorage.setItem(KEY, JSON.stringify(D)); renderMini(); };
+function toast(m){ const t=$("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2000); }
 
 const allArticles = () => [...DATA.articles, ...D.custom];
 const inMore = id => D.more.some(x => x.id === id);
 const inCur = id => D.curation.some(x => x.id === id);
+const inTrash = id => D.trash.includes(id);
+const usedNo = id => D.used[id];
+function stateOf(a){
+  if (inTrash(a.id)) return "trash";
+  if (inMore(a.id) || inCur(a.id)) return "issue";
+  if (usedNo(a.id) !== undefined) return "used";
+  return "new";
+}
 
 // ---------- 1. 기사함 ----------
-function monthOf(a){ return (a.published || a.collected_at || "").slice(0,7); }
 function setupInbox(){
   const months = [...new Set(allArticles().map(a => (a.collected_at||"").slice(0,7)).filter(Boolean))].sort().reverse();
   $("fMonth").innerHTML = `<option value="">전체 기간</option>` + months.map(m => `<option value="${m}">${m.replace("-","년 ")}월 수집분</option>`).join("");
@@ -180,37 +221,65 @@ function setupInbox(){
   $("fCat").innerHTML = `<option value="">전체 카테고리</option>` + catOpts;
   $("addCat").innerHTML = catOpts;
 }
+const VIEW_NAME = {new:"새 기사", issue:"이번 호에 담은 기사", used:"지난 호에 쓴 기사", trash:"🗑 휴지함"};
 function renderInbox(){
-  const m = $("fMonth").value, c = $("fCat").value, cand = $("fCand").checked;
-  const items = allArticles().filter(a => (!m || (a.collected_at||"").startsWith(m)) && (!c || a.category===c) && (cand || a.status!=="candidate"));
+  const v = $("fView").value, m = $("fMonth").value, c = $("fCat").value, cand = $("fCand").checked;
+  const base = allArticles().filter(a => (!m || (a.collected_at||"").startsWith(m)) && (!c || a.category===c) && (cand || a.status!=="candidate" || v!=="new"));
+  const cnt = {new:0, issue:0, used:0, trash:0}; base.forEach(a => cnt[stateOf(a)]++);
+  [...$("fView").options].forEach(o => o.textContent = `${VIEW_NAME[o.value]} (${cnt[o.value]})`);
+  const items = base.filter(a => stateOf(a) === v);
   const byWeek = {};
   items.forEach(a => (byWeek[a.week || "직접 추가"] ||= []).push(a));
   const weeks = Object.keys(byWeek).sort().reverse();
+  const emptyMsg = {
+    new: allArticles().length ? "새 기사를 모두 정리했어요. 담은 기사는 '이번 호에 담은 기사', 버린 기사는 '휴지함'에 있어요."
+                              : "아직 수집된 기사가 없습니다. 터미널에서 <b>python3 src/collect.py</b> 를 실행하거나 위에서 직접 추가하세요.",
+    issue: "아직 담은 기사가 없어요. '새 기사'에서 + 버튼으로 담으세요.",
+    used: "아직 발행 완료한 호가 없어요. 작성 탭 맨 아래 '발행 완료 → 새 호 시작'을 누르면 쓴 기사가 여기로 옮겨집니다.",
+    trash: "휴지함이 비어 있어요."
+  }[v];
   $("list").innerHTML = weeks.length ? weeks.map(w => `
-    <div class="week">${esc(w)} <small>${byWeek[w].filter(a=>a.status==="pick").length}편 선정${cand?` · 후보 ${byWeek[w].filter(a=>a.status==="candidate").length}편`:""}</small></div>
+    <div class="week">${esc(w)} <small>${byWeek[w].length}편</small></div>
     ${byWeek[w].sort((a,b)=>(a.status==="pick"?0:1)-(b.status==="pick"?0:1)).map(card).join("")}`).join("")
-    : `<div class="empty">아직 수집된 기사가 없습니다. 터미널에서 <b>python3 src/collect.py</b> 를 실행하거나 위에서 직접 추가하세요.</div>`;
+    : `<div class="empty">${emptyMsg}</div>`;
   $("basketInfo").textContent = `큐레이션 ${D.curation.length} · 더 살펴보기 ${D.more.length}`;
   $("meta").textContent = DATA.updated ? `마지막 수집 ${DATA.updated.replace("T"," ").slice(0,16)}` + (DATA.monthly_topic?` · 이번 주제: ${DATA.monthly_topic}`:"") : "수집 기록 없음";
 }
 function card(a){
-  const g = /news\.google\.com/.test(a.url);
-  return `<div class="card ${a.status==="candidate"?"cand":""} ${inMore(a.id)||inCur(a.id)?"in":""}">
+  const g = /news\.google\.com/.test(a.url), st = stateOf(a), custom = String(a.id).startsWith("c");
+  let acts = "";
+  if (st === "new" || st === "issue") acts = `
+      <button class="btn small" onclick="toggleMore('${a.id}')">${inMore(a.id)?"✓ 더 살펴보기":"+ 더 살펴보기"}</button>
+      <button class="btn small" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>`;
+  if (st === "new") acts += `<button class="btn small" title="휴지함으로" onclick="trashIt('${a.id}')">🗑</button>`;
+  if (st === "trash") acts = `<button class="btn small" onclick="restore('${a.id}')">↩ 복원</button>` +
+      (custom ? `<button class="btn small" onclick="purge('${a.id}')">완전 삭제</button>` : "");
+  if (st === "used") acts = `<button class="btn small" onclick="unuse('${a.id}')">↩ 새 기사로 되돌리기</button>`;
+  return `<div class="card ${a.status==="candidate"?"cand":""} ${st==="issue"?"in":""}">
     <div class="body">
       <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
       <div class="m"><span class="tag ${a.category}">${a.category}. ${esc(DATA.categories[a.category]||"")}</span>
-        ${a.status==="candidate"?'<span class="tag">후보</span>':""}${g?'<span class="tag warn">구글 링크 · 원문 주소로 교체 권장</span>':""}
+        ${a.status==="candidate"?'<span class="tag">후보</span>':""}${st==="used"?`<span class="tag">${esc(usedNo(a.id)||"?")}호에 사용</span>`:""}${g?'<span class="tag warn">구글 링크 · 원문 주소로 교체 권장</span>':""}
         ${esc(a.press||"")} · ${esc((a.published||"").slice(0,10))}</div>
       ${a.description?`<div class="d">${esc(a.description)}</div>`:""}
     </div>
-    <div class="acts">
-      <button class="btn small" onclick="toggleMore('${a.id}')">${inMore(a.id)?"✓ 더 살펴보기":"+ 더 살펴보기"}</button>
-      <button class="btn small" onclick="toggleCur('${a.id}')">${inCur(a.id)?"✓ 큐레이션":"+ 큐레이션"}</button>
-    </div></div>`;
+    <div class="acts">${acts}</div></div>`;
 }
 function find(id){ return allArticles().find(a => a.id===id); }
-function toggleMore(id){ if(inMore(id)) D.more = D.more.filter(x=>x.id!==id); else { const a=find(id); D.more.push({id, title:a.title, url:a.url}); } save(); renderAll(); }
-function toggleCur(id){ if(inCur(id)) D.curation = D.curation.filter(x=>x.id!==id); else { const a=find(id); D.curation.push({id, heading:"", body:a.description||"", linkText:"자세히 보기", url:a.url, ref:a.title}); } save(); renderAll(); }
+function toggleMore(id){
+  if(inMore(id)) { D.more = D.more.filter(x=>x.id!==id); toast("더 살펴보기에서 뺐어요"); }
+  else { const a=find(id); D.more.push({id, title:a.title, url:a.url}); toast("더 살펴보기에 담았어요 → '이번 호에 담은 기사'"); }
+  save(); renderAll();
+}
+function toggleCur(id){
+  if(inCur(id)) { D.curation = D.curation.filter(x=>x.id!==id); toast("큐레이션에서 뺐어요"); }
+  else { const a=find(id); D.curation.push({id, heading:"", body:a.description||"", linkText:"자세히 보기", url:a.url, ref:a.title}); toast("큐레이션에 담았어요 → '이번 호에 담은 기사'"); }
+  save(); renderAll();
+}
+function trashIt(id){ D.trash.push(id); save(); renderAll(); toast("휴지함으로 옮겼어요"); }
+function restore(id){ D.trash = D.trash.filter(x=>x!==id); save(); renderAll(); toast("복원했어요"); }
+function purge(id){ if(!confirm("직접 추가한 이 기사를 완전히 지울까요?")) return; D.trash = D.trash.filter(x=>x!==id); D.custom = D.custom.filter(a=>a.id!==id); save(); setupInbox(); renderAll(); }
+function unuse(id){ delete D.used[id]; save(); renderAll(); toast("새 기사로 되돌렸어요"); }
 $("addBtn").onclick = () => {
   const title=$("addTitle").value.trim(), url=$("addUrl").value.trim();
   if(!title || !/^https?:\/\//.test(url)) return toast("제목과 https:// 링크를 입력하세요");
@@ -221,9 +290,9 @@ $("addBtn").onclick = () => {
 
 // ---------- 2. 작성 ----------
 const bind = (id, key) => { $(id).value = D[key] || ""; $(id).oninput = e => { D[key]=e.target.value; save(); }; };
-["no","subtitle","intro","visitTitle","visitInfo","visitBody","outro"].forEach(k => bind(k,k));
+["no","subtitle","intro","visitTitle","visitBody","outro"].forEach(k => bind(k,k));
 function move(arr, i, d){ const j=i+d; if(j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; save(); renderAll(); }
-function upd(arrName, i, key, el){ D[arrName][i][key]=el.value; save(); if(arrName==="events") renderRegion(); }
+function upd(arrName, i, key, el){ D[arrName][i][key] = el.type==="checkbox" ? el.checked : el.value; save(); if(arrName==="events") renderRegion(); }
 function del(arrName, i){ D[arrName].splice(i,1); save(); renderAll(); }
 function renderWrite(){
   $("curCount").textContent = `${D.curation.length}꼭지 (보통 3~5)`;
@@ -247,60 +316,192 @@ function renderWrite(){
 
   $("evCount").textContent = `${D.events.length}개`;
   $("evList").innerHTML = D.events.map((e,i)=>`<div class="item"><div class="row">
-    <input type="date" value="${esc(e.start)}" oninput="upd('events',${i},'start',this)"> ~ <input type="date" value="${esc(e.end)}" oninput="upd('events',${i},'end',this)">
     <input class="grow" value="${esc(e.name)}" placeholder="행사명" oninput="upd('events',${i},'name',this)">
-    <input value="${esc(e.venue)}" placeholder="장소 (예: 코엑스)" oninput="upd('events',${i},'venue',this)" onchange="autoRegion(${i})" style="width:140px">
+    <label title="뉴스레터에서 행사명을 굵게"><input type="checkbox" ${e.bold?"checked":""} onchange="upd('events',${i},'bold',this)"> 강조</label>
+    <input type="date" value="${esc(e.start)}" oninput="upd('events',${i},'start',this)"> ~ <input type="date" value="${esc(e.end)}" oninput="upd('events',${i},'end',this)">
+    </div><div class="row">
+    <input value="${esc(e.venue)}" placeholder="장소 (예: 코엑스)" oninput="upd('events',${i},'venue',this)" onchange="autoRegion(${i})" style="width:180px">
     <select onchange="upd('events',${i},'region',this)"><option value="">지역</option>${REGIONS.map(r=>`<option ${e.region===r?"selected":""}>${r}</option>`).join("")}</select>
-    </div><div class="row"><input class="grow" value="${esc(e.url)}" placeholder="행사 링크" oninput="upd('events',${i},'url',this)">
-    <button class="btn small" onclick="move(D.events,${i},-1)">↑</button><button class="btn small" onclick="move(D.events,${i},1)">↓</button>
+    <input class="grow" value="${esc(e.url)}" placeholder="행사 링크" oninput="upd('events',${i},'url',this)">
     <button class="btn small" onclick="del('events',${i})">삭제</button></div></div>`).join("");
   renderRegion();
+
+  $("visitRows").innerHTML = D.visitRows.map((r,i)=>`<div class="row">
+    <input value="${esc(r.k)}" style="width:90px" oninput="upd('visitRows',${i},'k',this)">
+    <input class="grow" data-md value="${esc(r.v)}" placeholder="${r.k==="장소"?"예: 소노캄 고양 호텔 (선택 후 🔗 링크로 연결 가능)":""}" oninput="upd('visitRows',${i},'v',this)">
+    <button class="btn small" onclick="del('visitRows',${i})">삭제</button></div>`).join("");
+  renderMini();
 }
-function autoRegion(i){ const e=D.events[i]; if(e.region) return; const hit=VENUE_REGION.find(([re])=>re.test(e.venue)); if(hit){ e.region=hit[1]; save(); renderWrite(); } }
+function guessRegion(venue){ const hit=VENUE_REGION.find(([re])=>re.test(venue||"")); return hit ? hit[1] : ""; }
+function autoRegion(i){ const e=D.events[i]; if(e.region) return; const r=guessRegion(e.venue); if(r){ e.region=r; save(); renderWrite(); } }
 function renderRegion(){
   const cnt = {}; D.events.forEach(e => { if(e.region) cnt[e.region]=(cnt[e.region]||0)+1; });
   const s = Object.entries(cnt).map(([r,n])=>`${r} ${n}`).join(" · ");
   $("regionDist").textContent = s ? `현재 지역 분포: ${s}` : "";
 }
-$("evAdd").onclick = () => { D.events.push({start:"",end:"",name:"",venue:"",region:"",url:""}); save(); renderWrite(); };
+$("evAdd").onclick = () => { D.events.push({start:"",end:"",name:"",bold:false,venue:"",region:"",url:""}); save(); renderWrite(); };
+$("visitRowAdd").onclick = () => { D.visitRows.push({k:"후원",v:""}); save(); renderWrite(); };
+
+// 행사 여러 줄 붙여넣기
+function toISO(str, ref){
+  const t = String(str||"").trim().split(/[.\-\/]/).map(x=>x.trim()).filter(Boolean).map(Number);
+  if (!t.length || t.some(isNaN)) return "";
+  let y, m, d;
+  if (t.length >= 3) { [y,m,d] = t; if (y < 100) y += 2000; }
+  else if (t.length === 2) { [m,d] = t; y = ref ? +ref.slice(0,4) : new Date().getFullYear(); if (ref && m < +ref.slice(5,7)) y++; }
+  else { d = t[0]; if (!ref) return ""; y = +ref.slice(0,4); m = +ref.slice(5,7); }
+  return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function parseEventLine(line){
+  line = line.replace(/^\s*(?:[•·\-]|\*(?!\*)|\d+[.)])\s*/, "").trim();
+  if (!line) return null;
+  const url = (line.match(/https?:\/\/\S+/) || [""])[0];
+  line = line.replace(url, "").trim();
+  let name, s, e, venue;
+  if (/[|\t]/.test(line)) {
+    [name, s, e, venue] = line.split(/\s*[|\t]\s*/);
+  } else {
+    const m = line.match(/^(.*?)\s*\(\s*([\d.\s]+?)\s*(?:[-~]\s*([\d.\s]+?))?\s*\)\s*@?\s*(.*)$/);
+    if (!m) return { name: line, start:"", end:"", venue:"", url };
+    [, name, s, e, venue] = m;
+  }
+  let bold = false;
+  name = (name||"").trim();
+  if (/^\*\*.+\*\*$/.test(name)) { bold = true; name = name.slice(2,-2).trim(); }
+  const start = toISO(s);
+  const end = e ? toISO(e, start) : start;
+  return { name, bold, start, end, venue:(venue||"").trim(), url };
+}
+$("evBulkBtn").onclick = () => {
+  const rows = $("evBulk").value.split("\n").map(parseEventLine).filter(Boolean);
+  if (!rows.length) return toast("붙여넣은 줄이 없어요");
+  rows.forEach(r => D.events.push({ ...r, region: guessRegion(r.venue) }));
+  const noDate = rows.filter(r => !r.start).length;
+  $("evBulk").value = ""; save(); renderWrite();
+  toast(`${rows.length}개 추가했어요` + (noDate ? ` · ${noDate}개는 날짜를 못 읽어서 직접 넣어 주세요` : ""));
+};
+
+// 후기 편집 버튼: 마지막으로 누른 입력칸(후기 / 행사 정보)에 적용
+let lastField = $("visitBody");
+document.addEventListener("focusin", e => { if (e.target.id === "visitBody" || e.target.hasAttribute?.("data-md")) lastField = e.target; });
+function insertAround(el, before, after, fallback){
+  const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+  const sel = el.value.slice(a, b) || fallback;
+  el.value = el.value.slice(0, a) + before + sel + after + el.value.slice(b);
+  el.focus(); el.setSelectionRange(a + before.length, a + before.length + sel.length);
+  el.dispatchEvent(new Event("input"));
+}
+document.querySelectorAll(".tools button").forEach(btn => btn.onclick = () => {
+  const el = lastField; if (!document.body.contains(el)) return;
+  const act = btn.dataset.act;
+  if (act === "bold") insertAround(el, "**", "**", "굵게 할 글자");
+  if (act === "link") { const u = prompt("연결할 링크 주소 (https://...)"); if (u && /^https?:\/\//.test(u.trim())) insertAround(el, "[", `](${u.trim()})`, "링크 문구"); else if (u) toast("https:// 로 시작하는 주소를 넣어 주세요"); }
+  if (act === "arrow") {
+    if (el.tagName !== "TEXTAREA") return toast("소제목은 후기 칸에서만 쓸 수 있어요");
+    const a = el.selectionStart, ls = el.value.lastIndexOf("\n", a - 1) + 1;
+    el.value = el.value.slice(0, ls) + "➡️ " + el.value.slice(ls);
+    el.focus(); el.setSelectionRange(a + 3, a + 3); el.dispatchEvent(new Event("input"));
+  }
+  if (act === "photo") {
+    if (el.tagName !== "TEXTAREA") return toast("사진 자리는 후기 칸에서만 넣을 수 있어요");
+    const desc = prompt("어떤 사진인지 짧게 (예: 행사장 전경)", "") ?? null; if (desc === null) return;
+    const a = el.selectionStart;
+    const block = `\n\n[사진${desc.trim() ? ": " + desc.trim() : ""}]\n\n`;
+    el.value = el.value.slice(0, a) + block + el.value.slice(el.selectionEnd);
+    el.focus(); el.setSelectionRange(a + block.length, a + block.length); el.dispatchEvent(new Event("input"));
+  }
+});
 
 // ---------- 3. 미리보기 ----------
-const WD = "일월화수목금토";
-function fmtDate(s){ if(!s) return ""; const d=new Date(s+"T00:00:00"); return `${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}(${WD[d.getDay()]})`; }
-const paras = (t, st) => String(t||"").split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>`<p style="${st}">${esc(p).replace(/\n/g,"<br>")}</p>`).join("");
-function buildHtml(){
+function styles(){
   const b = +D.bodyPx, h = +D.headPx, font = "'Nanum Gothic','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
-  const P = `margin:0 0 ${Math.round(b*0.9)}px;font-family:${font};font-size:${b}px;line-height:1.7;color:#222;`;
-  const H = `margin:${Math.round(h*1.4)}px 0 ${Math.round(h*0.6)}px;font-family:${font};font-size:${h}px;font-weight:700;line-height:1.4;color:#111;`;
-  const A = `color:#1a6fb5;text-decoration:underline;`;
-  const LI = `margin:0 0 6px;font-family:${font};font-size:${b}px;line-height:1.6;color:#222;`;
-  let o = `<div style="font-family:${font};font-size:${b}px;color:#222;">`;
-  o += `<p style="${H}margin-top:0;">🐼 제 ${esc(D.no)}호, ${esc(D.subtitle)}</p>`;
-  o += paras(D.intro, P);
+  return {
+    b, h, font,
+    P: `margin:0 0 ${Math.round(b*0.9)}px;font-family:${font};font-size:${b}px;line-height:1.7;color:#222;`,
+    H: `margin:${Math.round(h*1.4)}px 0 ${Math.round(h*0.6)}px;font-family:${font};font-size:${h}px;font-weight:700;line-height:1.4;color:#111;`,
+    A: `color:#1a6fb5;text-decoration:none;`,
+    LI: `margin:0 0 6px;font-family:${font};font-size:${b}px;line-height:1.6;color:#222;`,
+    LABEL: `display:inline-block;background:#d9d9d9;padding:2px 8px;font-family:${font};font-size:${b}px;font-weight:700;color:#111;`,
+    INFO: `margin:0 0 4px;font-family:${font};font-size:${b}px;line-height:1.6;color:#222;`,
+    PHOTO: `margin:0 0 ${b}px;padding:36px 12px;border:2px dashed #bbb;border-radius:6px;text-align:center;color:#888;font-family:${font};font-size:${Math.max(13,b-3)}px;`,
+  };
+}
+const label = (t, S) => `<p style="margin:${Math.round(S.h*1.4)}px 0 ${Math.round(S.h*0.6)}px;"><span style="${S.LABEL}">${t}</span></p>`;
+// **굵게**, [문구](링크), ![설명](사진주소)
+function inline(t, S){
+  return esc(t)
+    .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, `<img src="$2" alt="$1" style="max-width:100%;display:block;margin:8px 0;">`)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, `<a href="$2" style="${S.A}" target="_blank">$1</a>`)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+}
+// 빈 줄 = 문단, 줄바꿈 = 줄바꿈, ➡️ 줄 = 굵은 소제목, [사진: ...] 줄 = 사진 자리
+function rich(text, S){
+  let o = "";
+  String(text||"").split(/\n\s*\n/).forEach(par => {
+    let buf = [];
+    const flush = () => { if (buf.length) o += `<p style="${S.P}">${buf.join("<br>")}</p>`; buf = []; };
+    par.split("\n").forEach(line => {
+      const ph = line.trim().match(/^\[사진(?:\s*:\s*(.*))?\]$/);
+      if (ph) { flush(); o += `<div style="${S.PHOTO}">📷 사진 자리${ph[1] ? " · " + esc(ph[1]) : ""}<br><span style="font-size:12px">붙여넣은 뒤 이 칸을 지우고 사진을 넣어 주세요</span></div>`; return; }
+      if (!line.trim()) return;
+      buf.push(/^\s*➡️/.test(line) ? `<b>${inline(line.trim(), S)}</b>` : inline(line, S));
+    });
+    flush();
+  });
+  return o;
+}
+function fmtRange(s, e){
+  if (!s) return "";
+  const [y,m,d] = s.split("-"), first = `${y.slice(2)}.${m}.${d}`;
+  if (!e || e === s) return first;
+  const [y2,m2,d2] = e.split("-");
+  return first + "-" + (y2 !== y ? `${y2.slice(2)}.` : "") + `${m2}.${d2}`;
+}
+function buildEvents(S){
+  if (!D.events.length) return "";
+  const evs = [...D.events].sort((a,b) => (a.start||"9999").localeCompare(b.start||"9999"));
+  return label("놓치지 말아야 할 행사", S) + `<ul style="margin:0 0 ${S.b}px;padding-left:22px;">` + evs.map(e => {
+    const nm = e.bold ? `<b>${esc(e.name)}</b>` : esc(e.name);
+    const r = fmtRange(e.start, e.end);
+    return `<li style="${S.LI}">${e.url ? `<a href="${esc(e.url)}" style="${S.A}" target="_blank">${nm}</a>` : nm}${r ? `<b>(${r})</b>` : ""}${e.venue ? "@" + esc(e.venue) : ""}</li>`;
+  }).join("") + `</ul>`;
+}
+function buildVisit(S){
+  const rows = D.visitRows.filter(r => r.v && r.v.trim());
+  if (!D.visitTitle && !D.visitBody && !rows.length) return "";
+  let o = label("판다가 다녀온 행사", S);
+  if (D.visitTitle) o += `<p style="${S.H}margin-top:0;">${esc(D.visitTitle)}</p>`;
+  if (rows.length) o += rows.map(r => `<p style="${S.INFO}"><b>${esc(r.k)}</b> : ${inline(r.v, S)}</p>`).join("") + `<p style="${S.P}"></p>`;
+  return o + rich(D.visitBody, S);
+}
+function buildHtml(){
+  const S = styles();
+  let o = `<div style="font-family:${S.font};font-size:${S.b}px;color:#222;">`;
+  o += `<p style="${S.H}margin-top:0;">🐼 제 ${esc(D.no)}호, ${esc(D.subtitle)}</p>`;
+  o += rich(D.intro, S);
   D.curation.forEach(c => {
-    o += `<p style="${H}">${esc(c.heading || c.ref)}</p>`;
+    o += `<p style="${S.H}">${esc(c.heading || c.ref)}</p>`;
     const ps = String(c.body||"").split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
     ps.forEach((p,i) => {
-      const tail = i===ps.length-1 && c.url ? ` <a href="${esc(c.url)}" style="${A}" target="_blank">${esc(c.linkText||"자세히 보기")}</a>!` : "";
-      o += `<p style="${P}">${esc(p).replace(/\n/g,"<br>")}${tail}</p>`;
+      const tail = i===ps.length-1 && c.url ? ` <a href="${esc(c.url)}" style="${S.A}" target="_blank">${esc(c.linkText||"자세히 보기")}</a>!` : "";
+      o += `<p style="${S.P}">${esc(p).replace(/\n/g,"<br>")}${tail}</p>`;
     });
-    if(!ps.length && c.url) o += `<p style="${P}"><a href="${esc(c.url)}" style="${A}" target="_blank">${esc(c.linkText||"자세히 보기")}</a></p>`;
+    if(!ps.length && c.url) o += `<p style="${S.P}"><a href="${esc(c.url)}" style="${S.A}" target="_blank">${esc(c.linkText||"자세히 보기")}</a></p>`;
   });
   if (D.more.length) {
-    o += `<p style="${H}">더 살펴보기</p><ul style="margin:0 0 ${b}px;padding-left:22px;">`;
-    o += D.more.map(m=>`<li style="${LI}"><a href="${esc(m.url)}" style="${A}" target="_blank">${esc(m.title)}</a></li>`).join("") + `</ul>`;
+    o += `<p style="${S.H}">더 살펴보기</p><ul style="margin:0 0 ${S.b}px;padding-left:22px;">`;
+    o += D.more.map(m=>`<li style="${S.LI}"><a href="${esc(m.url)}" style="${S.A}" target="_blank">${esc(m.title)}</a></li>`).join("") + `</ul>`;
   }
-  if (D.events.length) {
-    o += `<p style="${H}">놓치지 말아야 할 행사</p><p style="${P}font-weight:700;">&lt;전시장&gt;</p><ul style="margin:0 0 ${b}px;padding-left:22px;">`;
-    o += D.events.map(e=>`<li style="${LI}">${fmtDate(e.start)}${e.end&&e.end!==e.start?" - "+fmtDate(e.end):""} ${e.url?`<a href="${esc(e.url)}" style="${A}" target="_blank">${esc(e.name)}</a>`:esc(e.name)}${e.venue?" @"+esc(e.venue):""}</li>`).join("") + `</ul>`;
-  }
-  if (D.visitTitle || D.visitBody) {
-    o += `<p style="${H}">판다가 다녀온 행사${D.visitTitle?" - "+esc(D.visitTitle):""}</p>`;
-    if (D.visitInfo) o += `<p style="${P}color:#555;">${esc(D.visitInfo)}</p>`;
-    o += paras(D.visitBody, P);
-  }
-  o += paras(D.outro, P);
+  o += buildEvents(S);
+  o += buildVisit(S);
+  o += rich(D.outro, S);
   return o + `</div>`;
+}
+function renderMini(){
+  if (!$("evMini")) return;
+  const S = styles();
+  $("evMini").innerHTML = buildEvents(S) || `<span class="hint">행사를 넣으면 여기에 보여요</span>`;
+  $("visitMini").innerHTML = buildVisit(S) || `<span class="hint">내용을 넣으면 여기에 보여요</span>`;
 }
 function renderPreview(){ $("out").innerHTML = buildHtml(); }
 function sizeOpts(sel, val, key){ sel.innerHTML=[14,15,16,17,18,19,20,21,22,24,26,28].map(v=>`<option ${v==val?"selected":""} value="${v}">${v}px</option>`).join(""); sel.onchange=e=>{D[key]=+e.target.value; save(); renderPreview();}; }
@@ -323,8 +524,14 @@ $("copyRich").onclick=()=>copy("rich"); $("copyHtml").onclick=()=>copy("html"); 
 
 // ---------- 저장/불러오기 ----------
 $("exportBtn").onclick = () => { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"})); a.download=`카페인판다_${D.no||"작성본"}호.json`; a.click(); };
-$("importFile").onchange = async e => { const f=e.target.files[0]; if(!f) return; D=Object.assign(blank(), JSON.parse(await f.text())); save(); location.reload(); };
-$("resetBtn").onclick = () => { if(confirm("현재 작성본을 비우고 새 호를 시작할까요? (직접 추가한 기사는 유지)")){ const keep=D.custom; D=blank(); D.custom=keep; save(); location.reload(); } };
+$("importFile").onchange = async e => { const f=e.target.files[0]; if(!f) return; D=load(JSON.parse(await f.text())); save(); location.reload(); };
+$("resetBtn").onclick = () => {
+  const n = new Set([...D.curation, ...D.more].map(x=>x.id)).size;
+  if(!confirm(`${D.no?D.no+"호를 ":""}발행 완료로 처리할까요?\n\n· 이번 호에 쓴 기사 ${n}개 → 기사함의 '지난 호에 쓴 기사'로 옮김\n· 작성본은 비우고 새 호 시작 (휴지함·직접 추가한 기사는 유지)\n\n혹시 모르니 먼저 '작성본 파일로 저장'으로 백업해 두세요.`)) return;
+  const keep = { custom:D.custom, trash:D.trash, used:D.used, bodyPx:D.bodyPx, headPx:D.headPx };
+  [...D.curation, ...D.more].forEach(x => keep.used[x.id] = D.no || "?");
+  D = Object.assign(blank(), keep); save(); location.reload();
+};
 
 // ---------- 탭 ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -332,7 +539,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id===b.dataset.tab));
   renderAll(); window.scrollTo(0,0);
 });
-["fMonth","fCat","fCand"].forEach(id => $(id).onchange = renderInbox);
+["fView","fMonth","fCat","fCand"].forEach(id => $(id).onchange = renderInbox);
 function renderAll(){ renderInbox(); renderWrite(); renderPreview(); }
 setupInbox(); renderAll();
 </script>
